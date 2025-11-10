@@ -1,0 +1,260 @@
+<!-- HEADER -->
+<header class="bg-white/80 backdrop-blur-md shadow-sm sticky top-0 z-10 border-b border-slate-200">
+  <div class="container mx-auto px-4 sm:px-6 lg:px-8">
+    <div class="flex items-center justify-between h-16">
+      <div class="flex items-center gap-3">
+        <svg class="h-8 w-8 text-sky-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 3v11.25A2.25 2.25 0 0 0 6 16.5h12M3.75 3h-1.5m1.5 0h16.5m0 0h-1.5m1.5 0v11.25A2.25 2.25 0 0 1 18 16.5h-12a2.25 2.25 0 0 1-2.25-2.25V3M16.5 5.25v.75m-3-3.75v.75m-3-3.75v.75m-3 3.75v.75m-3 3.75v.75M9 11.25v1.5" />
+        </svg>
+        <h1 class="text-xl font-semibold text-slate-800">
+          AI Short Interest & Lending Analysis
+        </h1>
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- MAIN CONTENT -->
+<main class="container mx-auto p-4 sm:p-6 lg:p-8 font-sans">
+
+  <!-- Tooltip -->
+  @if (tooltip().visible && tooltip().content; as content) {
+    <div 
+      class="fixed z-20 p-3 text-sm bg-white text-slate-900 rounded-lg shadow-2xl pointer-events-none transition-opacity duration-200 border border-slate-200 w-56"
+      [style.left.px]="tooltip().x + 15" 
+      [style.top.px]="tooltip().y + 15"
+      [class.opacity-100]="tooltip().visible"
+      [class.opacity-0]="!tooltip().visible">
+      <div class="font-semibold text-slate-800 border-b border-slate-200 pb-2 mb-2">{{ content.date }}</div>
+      <div class="grid grid-cols-[auto,1fr] gap-x-4 gap-y-1">
+        <div class="text-slate-600">Price:</div>
+        <div class="font-mono font-semibold text-slate-800 text-right">{{ content.closePrice | currency }}</div>
+        <div class="text-slate-600">Borrow Fee:</div>
+        <div class="font-mono font-semibold text-red-600 text-right">{{ content.borrowFeeRate | number:'1.2-2' }}%</div>
+        <div class="text-slate-600">Utilization:</div>
+        <div class="font-mono font-semibold text-sky-600 text-right">{{ content.utilizationRate | number:'1.2-2' }}%</div>
+      </div>
+    </div>
+  }
+
+  <!-- FORM SECTION -->
+  <section class="max-w-2xl mx-auto mb-10">
+    <div class="text-center mb-6">
+       <h2 class="text-3xl font-bold text-slate-800">Analyze Short Squeeze Risk</h2>
+       <p class="mt-2 text-md text-slate-600">Enter a stock ticker to generate an AI-powered short interest report.</p>
+    </div>
+    <form (submit)="generateReport($event)" class="bg-white p-6 rounded-2xl shadow-lg border border-slate-200/80">
+      <label for="identifier" class="block text-sm font-medium text-slate-700 mb-2">Stock Ticker or ISIN</label>
+      <div class="flex items-center gap-4">
+        <input #identifierInput (input)="identifier.set(identifierInput.value)" [value]="identifier()" type="text" id="identifier" placeholder="e.g., GME or US36467W1099"
+          class="flex-grow w-full px-4 py-2 text-slate-900 bg-slate-50 border border-slate-300 rounded-lg focus:ring-2 focus:ring-sky-500 focus:border-sky-500 outline-none transition duration-200" />
+        <button type="submit" [disabled]="loading() || !identifier().trim()" 
+          class="px-6 py-2 font-semibold text-white bg-sky-600 rounded-lg hover:bg-sky-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-sky-500 disabled:bg-slate-400 disabled:cursor-not-allowed transition-all duration-200 flex items-center justify-center min-w-[160px] transform hover:scale-105">
+          @if (loading()) {
+            <svg class="animate-spin -ml-1 mr-3 h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
+            <span>Analyzing...</span>
+          } @else {
+            <span>Generate Report</span>
+          }
+        </button>
+      </div>
+    </form>
+  </section>
+
+  <!-- REPORT SECTION -->
+  <section class="max-w-4xl mx-auto">
+    @if (error()) {
+      <div class="bg-red-100 border-l-4 border-red-500 text-red-700 p-4 rounded-lg shadow" role="alert">
+        <p class="font-bold">Error</p><p>{{ error() }}</p>
+      </div>
+    }
+
+    @if (report(); as rpt) {
+      <div class="space-y-6 animate-fade-in">
+        <!-- Header Card -->
+        <div class="bg-white p-6 rounded-2xl shadow-lg border border-slate-200/80">
+          <div class="flex justify-between items-start">
+             <div>
+                <h2 class="text-3xl font-bold text-sky-800">{{ rpt.ticker }}</h2>
+                <p class="text-slate-500">Short Interest & Lending Report</p>
+             </div>
+            @if (rpt.currentPrice) {
+              <div class="text-right">
+                <p class="text-3xl font-mono font-bold text-slate-800">{{ rpt.currentPrice.value | currency:rpt.currentPrice.currency:'symbol':'1.2-2' }}</p>
+                <p class="text-sm font-semibold" [class.text-green-600]="rpt.currentPrice.change > 0" [class.text-red-600]="rpt.currentPrice.change < 0">
+                    {{ rpt.currentPrice.change > 0 ? '+' : '' }}{{ rpt.currentPrice.change | number:'1.2-2' }} 
+                    ({{ rpt.currentPrice.changePercent | number:'1.2-2' }}%)
+                </p>
+              </div>
+            }
+          </div>
+        </div>
+
+        <!-- Short Squeeze Signal -->
+        @if(rpt.shortSqueezeSignal) {
+          <div [class]="'p-6 rounded-2xl shadow-lg border-2 ' + getSqueezeSignalColor(rpt.shortSqueezeSignal.active)">
+            <div class="flex items-center gap-4">
+              <div class="flex-shrink-0">
+                  @if (rpt.shortSqueezeSignal.active) {
+                    <svg class="w-10 h-10" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z" /></svg>
+                  } @else {
+                    <svg class="w-10 h-10" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" /></svg>
+                  }
+              </div>
+              <div>
+                <h3 class="text-xl font-bold">{{ rpt.shortSqueezeSignal.message }}</h3>
+                <ul class="list-disc list-inside mt-2 text-sm opacity-90">
+                  @for(detail of rpt.shortSqueezeSignal.details; track detail) { <li>{{ detail }}</li> }
+                </ul>
+              </div>
+            </div>
+          </div>
+        }
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <!-- Key Short Interest Metrics -->
+           <div class="bg-white p-6 rounded-2xl shadow-lg border border-slate-200/80">
+            <h3 class="text-xl font-bold text-slate-800 mb-4">Key Short Interest Metrics</h3>
+            <ul class="space-y-2">
+              <li class="flex justify-between items-center py-2 px-3 bg-slate-50/80 rounded-lg border border-slate-200/80">
+                <span class="font-medium text-slate-700 text-sm">Short % of Float</span>
+                <span class="font-mono text-red-600 font-bold text-sm">{{ rpt.shortInterest.shortPercentageOfFloat | number:'1.1-2' }}%</span>
+              </li>
+              <li class="flex justify-between items-center py-2 px-3 bg-slate-50/80 rounded-lg border border-slate-200/80">
+                <span class="font-medium text-slate-700 text-sm">Days to Cover</span>
+                <span class="font-mono text-sky-800 font-bold text-sm">{{ rpt.securitiesLending.daysToCover | number:'1.1-1' }}</span>
+              </li>
+              <li class="flex justify-between items-center py-2 px-3 bg-slate-50/80 rounded-lg border border-slate-200/80">
+                <span class="font-medium text-slate-700 text-sm">Shares Short</span>
+                <span class="font-mono text-sky-800 font-bold text-sm">{{ rpt.shortInterest.sharesShort }}</span>
+              </li>
+               <li class="flex justify-between items-center py-2 px-3 bg-slate-50/80 rounded-lg border border-slate-200/80">
+                <span class="font-medium text-slate-700 text-sm">Settlement Date</span>
+                <span class="font-mono text-slate-500 font-bold text-sm">{{ rpt.shortInterest.settlementDate }}</span>
+              </li>
+            </ul>
+          </div>
+
+          <!-- Key Lending Metrics -->
+          <div class="bg-white p-6 rounded-2xl shadow-lg border border-slate-200/80">
+            <h3 class="text-xl font-bold text-slate-800 mb-4">Key Lending Metrics</h3>
+            <ul class="space-y-2">
+                <li class="flex justify-between items-center py-2 px-3 bg-slate-50/80 rounded-lg border border-slate-200/80">
+                    <span class="font-medium text-slate-700 text-sm">Borrow Fee Rate</span>
+                    <span class="font-mono text-red-600 font-bold text-sm">{{ rpt.securitiesLending.borrowFeeRate | number:'1.2-2' }}%</span>
+                </li>
+                 <li class="flex justify-between items-center py-2 px-3 bg-slate-50/80 rounded-lg border border-slate-200/80">
+                    <span class="font-medium text-slate-700 text-sm">Utilization Rate</span>
+                    <span class="font-mono text-sky-700 font-bold text-sm">{{ rpt.securitiesLending.utilizationRate | number:'1.1-2' }}%</span>
+                </li>
+                <li class="flex justify-between items-center py-2 px-3 bg-slate-50/80 rounded-lg border border-slate-200/80">
+                    <span class="font-medium text-slate-700 text-sm">On-Loan Value</span>
+                    <span class="font-mono text-sky-700 font-bold text-sm">{{ rpt.securitiesLending.onLoanValue }}</span>
+                </li>
+                 <li class="flex justify-between items-center py-2 px-3 bg-slate-50/80 rounded-lg border border-slate-200/80">
+                    <span class="font-medium text-slate-700 text-sm">Demand Level</span>
+                    <span class="font-mono text-sky-700 font-bold text-sm">{{ rpt.securitiesLending.demandLevel }}</span>
+                </li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- Historical Chart -->
+        @if (chartData(); as chart) {
+          <div class="bg-white p-6 rounded-2xl shadow-lg border border-slate-200/80" id="lendingChartContainer">
+            <div class="flex justify-between items-center mb-4 border-b pb-4 border-slate-200">
+              <div>
+                <h3 class="text-xl font-bold text-slate-800">Price vs. Borrow Fee Trend</h3>
+                <div class="flex items-center gap-4 text-sm mt-1">
+                  <div class="flex items-center gap-1.5"><div class="w-3 h-3 rounded-full bg-blue-600"></div><span class="text-slate-600">Price</span></div>
+                  <div class="flex items-center gap-1.5"><div class="w-3 h-3 rounded-full bg-slate-400"></div><span class="text-slate-600">Borrow Fee</span></div>
+                </div>
+              </div>
+              <div id="chartControls" class="flex items-center gap-1 bg-slate-100 border border-slate-200 rounded-lg p-1">
+                <button (click)="panLeft()" [disabled]="!canPanLeft()" title="Pan Left" class="p-1 rounded-md hover:bg-slate-200 disabled:opacity-30 disabled:cursor-not-allowed transition transform hover:scale-110"><svg class="w-5 h-5 text-slate-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5 8.25 12l7.5-7.5" /></svg></button>
+                <button (click)="panRight()" [disabled]="!canPanRight()" title="Pan Right" class="p-1 rounded-md hover:bg-slate-200 disabled:opacity-30 disabled:cursor-not-allowed transition transform hover:scale-110"><svg class="w-5 h-5 text-slate-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5" /></svg></button>
+                <div class="w-px h-5 bg-slate-300 mx-1"></div>
+                <button (click)="zoomIn()" [disabled]="!canZoomIn()" title="Zoom In" class="p-1 rounded-md hover:bg-slate-200 disabled:opacity-30 disabled:cursor-not-allowed transition transform hover:scale-110"><svg class="w-5 h-5 text-slate-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg></button>
+                <button (click)="zoomOut()" [disabled]="!canZoomOut()" title="Zoom Out" class="p-1 rounded-md hover:bg-slate-200 disabled:opacity-30 disabled:cursor-not-allowed transition transform hover:scale-110"><svg class="w-5 h-5 text-slate-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14" /></svg></button>
+                 <button (click)="resetZoom()" [disabled]="!canZoomOut()" title="Reset View" class="p-1 rounded-md hover:bg-slate-200 disabled:opacity-30 disabled:cursor-not-allowed transition transform hover:scale-110"><svg class="w-5 h-5 text-slate-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M9 9V4.5M9 9H4.5M9 9 3.75 3.75M9 15v4.5M9 15H4.5M9 15l-5.25 5.25M15 9h4.5M15 9V4.5M15 9l5.25-5.25M15 15h4.5M15 15v4.5M15 15l5.25 5.25" /></svg></button>
+              </div>
+            </div>
+            <div class="relative p-2 bg-slate-50/50 rounded-xl border border-slate-200/80 group transition-all duration-300 hover:shadow-lg hover:border-slate-300 hover:bg-slate-50">
+               <svg [attr.viewBox]="'0 0 ' + chart.width + ' ' + chart.height" class="w-full h-auto">
+                  <defs>
+                    <linearGradient id="priceGradient" x1="0" x2="0" y1="0" y2="1">
+                      <stop offset="0%" stop-color="#2563eb" stop-opacity="0.15"/>
+                      <stop offset="100%" stop-color="#2563eb" stop-opacity="0"/>
+                    </linearGradient>
+                  </defs>
+                  
+                  <!-- Gridlines & Y-axis labels -->
+                  @for(label of chart.yAxisLabelsFee; track label.y) {
+                      <line [attr.x1]="35" [attr.y1]="label.y" [attr.x2]="chart.width-40" [attr.y2]="label.y" class="stroke-slate-200/70" stroke-dasharray="2,3"/>
+                      <text [attr.x]="30" [attr.y]="label.y + 4" class="text-xs fill-slate-500" text-anchor="end">{{ label.label }}</text>
+                  }
+                  @for(label of chart.yAxisLabelsPrice; track label.y) {
+                      <text [attr.x]="chart.width-35" [attr.y]="label.y + 4" class="text-xs fill-slate-500" text-anchor="start">${{ label.label }}</text>
+                  }
+                  
+                  <!-- Paths -->
+                  <path [attr.d]="chart.gradientPathPrice" fill="url(#priceGradient)"/>
+                  <path [attr.d]="chart.pathFee" class="stroke-slate-400" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                  <path [attr.d]="chart.pathPrice" class="stroke-blue-600" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+                  
+                  <!-- Axis Titles -->
+                  <text [attr.x]="5" [attr.y]="10" class="text-xs font-semibold fill-slate-400">Fee %</text>
+                  <text [attr.x]="chart.width-5" [attr.y]="10" text-anchor="end" class="text-xs font-semibold fill-slate-400">Price ($)</text>
+
+                  <!-- X-Axis Labels -->
+                  <text [attr.x]="35" [attr.y]="chart.height - 5" class="text-xs fill-slate-500">{{ chart.startDate }}</text>
+                  <text [attr.x]="chart.width - 40" [attr.y]="chart.height - 5" text-anchor="end" class="text-xs fill-slate-500">{{ chart.endDate }}</text>
+
+                  <!-- Tracker Line -->
+                  @if (hoveredPointIndex() !== null && chart.points[hoveredPointIndex()!] ; as activePoint) {
+                      <line 
+                          [attr.x1]="activePoint.cx" 
+                          y1="10" 
+                          [attr.x2]="activePoint.cx" 
+                          [attr.y2]="chart.height - 20"
+                          class="stroke-slate-900/20 pointer-events-none" stroke-width="1" />
+                  }
+
+                   <!-- Interaction layer -->
+                   @for(point of chart.points; track point.cx; let i = $index) {
+                      <rect [attr.x]="point.cx - 8" y="0" width="16" [attr.height]="chart.height" class="fill-transparent cursor-pointer" (mouseenter)="showTooltip($event, point.data, i)" (mouseleave)="hideTooltip()"/>
+                      <g class="pointer-events-none">
+                          <circle [attr.cx]="point.cx" [attr.cy]="point.cyFee" [attr.r]="hoveredPointIndex() === i ? 5 : 0" class="fill-slate-400" />
+                          <circle [attr.cx]="point.cx" [attr.cy]="point.cyPrice" [attr.r]="hoveredPointIndex() === i ? 5 : 0" class="fill-blue-600" />
+                      </g>
+                   }
+              </svg>
+            </div>
+          </div>
+        }
+
+        <!-- Summary & Sources -->
+        <div class="bg-white p-6 rounded-2xl shadow-lg border border-slate-200/80">
+           <div class="flex justify-between items-center pb-4 border-b border-slate-200">
+              <h3 class="text-xl font-bold text-slate-800">Analyst Summary & Sources</h3>
+              <button (click)="downloadReportAsPdf()" [disabled]="isDownloadingPdf()" class="px-4 py-2 text-sm font-semibold text-white bg-sky-600 rounded-lg hover:bg-sky-700 disabled:bg-slate-400 flex items-center min-w-[150px] transition-all duration-200 transform hover:scale-105">
+                @if (isDownloadingPdf()) {
+                  <svg class="animate-spin -ml-1 mr-2 h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg><span>Downloading...</span>
+                } @else {
+                  <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg><span>Download PDF</span>
+                }
+              </button>
+           </div>
+           <p class="text-slate-700 leading-relaxed mt-4">{{ rpt.summary }}</p>
+           @if (sources()?.length > 0) {
+            <ul class="list-disc list-inside space-y-2 mt-4 border-t border-slate-200 pt-4">
+              @for(source of sources(); track source.web.uri) {
+                <li><a [href]="source.web.uri" target="_blank" rel="noopener noreferrer" class="text-sky-600 hover:text-sky-800 hover:underline text-sm">{{ source.web.title }}</a></li>
+              }
+            </ul>
+           }
+        </div>
+      </div>
+    }
+  </section>
+</main>

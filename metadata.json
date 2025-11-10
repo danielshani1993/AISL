@@ -1,0 +1,5 @@
+{
+  "name": "AI Short Interest & Lending Analysis",
+  "description": "An advanced tool that generates a detailed stock report focusing on securities lending data and short interest to detect short pressure and potential squeeze signals, powered by the Gemini API.",
+  "requestFramePermissions": []
+}
